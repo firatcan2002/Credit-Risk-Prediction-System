@@ -1,143 +1,57 @@
-# Credit Risk Prediction System
+# Credit risk prediction demo
 
-A machine learning-based web application developed with Python and Flask to predict the credit risk level of applicants.
+A small Flask application that takes four inputs from a web form, runs a scikit-learn classifier, and saves the result in SQLite. I built it to practice connecting a web request to a model and a database.
 
-## Overview
+[Flask route](app.py) · [Training script](train_model.py) · [Database schema](create_database.py) · [HTML form](templates/index.html)
 
-This project uses a Random Forest Machine Learning model to analyze applicant information and determine whether a credit application is considered **Safe** or **Risky**.
+## How a prediction works
 
-The application provides a simple web interface where users can enter financial information and receive an instant prediction. All predictions are stored in a SQLite database for future analysis.
+1. The user enters income, debt, credit history, and age in the [form](templates/index.html).
+2. The Flask route reads the four values as integers and builds a one-row pandas DataFrame with the same columns used during training.
+3. A random forest predicts one of the two labels in the example data, `safe` or `risky`.
+4. The route inserts the inputs and label into the SQLite `predictions` table using a parameterized query. It then renders the result on the same page.
 
-## Features
+## Run locally
 
-* Credit risk prediction using Machine Learning
-* User-friendly web interface built with Flask
-* SQLite database integration
-* Random Forest classification model
-* Prediction history storage
-* Simple and clean Bootstrap design
+Use a fresh clone and example inputs only. The development server runs in debug mode, and the app stores submitted values on disk.
 
-## Technologies Used
-
-* Python
-* Flask
-* Pandas
-* Scikit-Learn
-* SQLite
-* Bootstrap 5
-
-## Project Structure
-
-```text
-Credit-Risk-Prediction-System
-│
-├── app.py
-├── train_model.py
-├── create_database.py
-├── save_prediction.py
-├── credit_dataset.csv
-├── model.pkl
-├── credit.db
-├── requirements.txt
-├── README.md
-│
-└── templates
-    └── index.html
-```
-
-## Dataset Features
-
-The model uses the following attributes:
-
-| Feature        | Description                     |
-| -------------- | ------------------------------- |
-| Income         | Monthly income of the applicant |
-| Debt           | Current debt amount             |
-| Credit History | 1 = Good, 0 = Poor/None         |
-| Age            | Applicant age                   |
-
-## Machine Learning Model
-
-The project uses the **Random Forest Classifier** from Scikit-Learn.
-
-The model is trained using:
-
-* 80% Training Data
-* 20% Testing Data
-* Random State = 42
-* 100 Decision Trees
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/yourusername/Credit-Risk-Prediction-System.git
-```
-
-Navigate to the project folder:
-
-```bash
+```sh
+git clone https://github.com/firatcan2002/Credit-Risk-Prediction-System.git
 cd Credit-Risk-Prediction-System
+python -m venv .venv
 ```
 
-Install dependencies:
+Activate the environment with `.\.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` in Bash. From the project root, run the following commands in order.
 
-```bash
-pip install -r requirements.txt
-```
-
-Create the database:
-
-```bash
+```sh
+python -m pip install -r requirements.txt
 python create_database.py
-```
-
-Train the model:
-
-```bash
 python train_model.py
-```
-
-Run the application:
-
-```bash
 python app.py
 ```
 
-Open your browser and visit:
+The database script creates `credit.db` locally. Training writes a new `model.pkl` over the copy in the fresh clone. Train before launching so the model uses the scikit-learn version installed in your environment. The dependencies in [requirements.txt](requirements.txt) are currently unpinned.
 
-```text
-http://127.0.0.1:5000
+Open [the local app](http://127.0.0.1:5000/). Keep the server on your own machine and use only a model you trained or trust.
+
+## Check the full request path
+
+Submit these example values once.
+
+| Income | Debt | Credit history | Age |
+| ---: | ---: | --- | ---: |
+| 7000 | 1000 | Good (1) | 35 |
+
+The page should display a prediction. In a second terminal, from the same directory, check the most recent database row.
+
+```sh
+python -c "import sqlite3 as db; print(db.connect('credit.db').execute('SELECT income, debt, credit_history, age, result FROM predictions ORDER BY id DESC LIMIT 1').fetchone())"
 ```
 
-## Example Prediction
+The first four values should match the form. The final value should match the displayed label, ignoring capitalization. This is a manual check. The repository has no automated test suite yet.
 
-Input:
+## Dataset and limitations
 
-* Income: 7000
-* Debt: 1000
-* Credit History: Good
-* Age: 35
+The [example dataset](credit_dataset.csv) contains **30 rows** with 16 `safe` and 14 `risky` labels. The [training script](train_model.py) uses 100 trees, an 80/20 split, and a random seed of 42. That leaves only six rows for evaluation. A single different prediction changes the measured accuracy by about 17 percentage points.
 
-Output:
-
-```text
-Safe
-```
-
-## Future Improvements
-
-* Larger and more realistic datasets
-* Advanced feature engineering
-* User authentication system
-* Prediction dashboard
-* Data visualization and reporting
-
-## Author
-
-**Fırat Can Yıldırım**
-
-Software Engineering Student
-
-Fırat University
+This is an educational software integration exercise. The small dataset cannot establish performance on real applicants. Do not use this demo for lending decisions or enter personal financial information.
